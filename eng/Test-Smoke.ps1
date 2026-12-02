@@ -2,7 +2,8 @@
 param(
   [ValidatePattern('^\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?\z')]
   [string]$PackageVersion = '0.0.0-smoke',
-  [string]$Dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source
+  [string]$Dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source,
+  [switch]$ReleaseReady
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,7 @@ try {
   $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
   & (Join-Path $PSScriptRoot 'Test-DependencyPolicy.ps1')
   & $dotnet build PinguApps.Playbook.slnx --configuration Release "-p:Version=$PackageVersion"
-  & $dotnet pack src/PinguApps.Playbook --configuration Release "-p:Version=$PackageVersion" -p:PlaybookBundleRuntime=true --output $packages
+  & $dotnet pack src/PinguApps.Playbook --configuration Release "-p:Version=$PackageVersion" -p:PlaybookBundleRuntime=true "-p:PlaybookReleaseReady=$ReleaseReady" --output $packages
   & (Join-Path $PSScriptRoot 'Assert-PublishPackage.ps1') -Artifacts $packages -PackageVersion $PackageVersion -Record -BuildVersion
   $env:PLAYBOOK_TEST_PACKAGE = Join-Path $packages "PinguApps.Playbook.$PackageVersion.nupkg"
   $env:PLAYBOOK_TEST_VERSION = $PackageVersion

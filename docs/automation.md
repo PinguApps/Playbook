@@ -1,9 +1,9 @@
 # Repository automation
 
-The six GitHub Actions roles follow the examples in `V:/Aspire.Hosting.Dashboard.Railway`, `V:/Aspire.Hosting.Upstash.Redis`, `V:/RazorStyle` and `V:/CodeStyle.Analyzers`. Product-specific Aspire setup is omitted. Actions are SHA-pinned. Blacksmith runs the build, Windows x64, macOS Arm64 and Linux Arm64 jobs. GitHub-hosted runners cover Windows Arm64 and macOS x64. The Linux build uses `blacksmith-2vcpu-ubuntu-2404`, Windows x64 smoke uses `blacksmith-2vcpu-windows-2025`, and macOS Arm64 smoke uses `blacksmith-6vcpu-macos-15`. Windows Server 2025 is currently a public-beta runner; macOS 15 uses Apple Silicon M4 (ARM64). These are the smallest documented sizes for each selected OS, and runner versions remain manually maintained. See [Blacksmith's runner inventory](https://docs.blacksmith.sh/blacksmith-runners/overview).
+Actions are SHA-pinned. Automated package checks run on one Blacksmith Linux job with a ten-minute time limit.
 
-- On pull requests, `pr-validation.yml` cancels superseded runs and uses one Linux job with a ten-minute limit. Package-affecting changes build and pack `0.0.0-ci.<run-number>` and run one `HostSmoke` scenario against the installed package. Allowlisted docs changes run guards and inventory, with their result reported in the check on the PR head. GitHub test comments and check reporting are disabled for forks. Manual dispatch runs the full suite.
-- `_run-tests.yml` defaults to full validation for manual runs and release callers. It builds the independently pinned portable samples and packs the host once with the caller's version on Blacksmith Linux. A digest-pinned, network-disabled container runs the focused installed-package suite with SDK 11.0.100 and the .NET 11 GA runtime. The same package set is used for bundled smoke checks across all six targets, plus a portable fallback smoke on Alpine Linux. The unpublished contract fixture is separate from the shipped package. `release_ready` always forces this full path even if a caller requests smoke validation.
+- On pull requests, `pr-validation.yml` cancels superseded runs and uses one Linux job with a ten-minute limit. Package-affecting changes build and pack `0.0.0-ci.<run-number>` and run one `HostSmoke` scenario against the installed package. Allowlisted docs changes run guards and inventory, with their result reported in the check on the PR head. GitHub test comments and check reporting are disabled for forks. Manual dispatch runs the installed smoke and retains the package artifact.
+- `_run-tests.yml` builds and checks the package set in one Linux job. It installs the Linux payload and exercises MCP before uploading the eight packages and their SHA-256 manifest. Release callers also enforce release-ready evidence during pack. Use the local `eng/Verify.ps1` and the offline or native scripts for targeted deeper validation.
 - `pr-labels.yml` applies the PR template's category/version labels. Its `pull_request_target` job skips bodies without a possible checkbox and never checks out or executes PR code.
 - `release-drafter.yml` updates the draft after main changes, starting the first stable draft at `1.0.0`, then using the usual major/minor/patch labels.
 - `publish.yml` gets the version from the supplied release tag, validates against that tag, then downloads and checks the exact package set. It publishes the six platform payloads and the portable fallback using NuGet OIDC, then publishes the pointer package.
@@ -58,11 +58,11 @@ Use [the contribution check-selection and retention policy](contributing.md#choo
 
 ## Pull request smoke coverage
 
-`eng/Test-Smoke.ps1` builds both maintained root consumers with analyzers and warnings as errors. Normal build/pack content generation still checks all recipe metadata, canonical snippets and saved evidence freshness. It installs the actual package from a fresh local feed/cache outside the checkout, checks help/version, initializes MCP, discovers all three tools, lists recipes, retrieves one known ID with complete Markdown/applicability, checks canonical snippets, then verifies clean shutdown. Exactly one passing scenario is required; failed, skipped or empty test selections fail the job. Recipe-specific scenarios are reserved for full validation, so adding a recipe does not add another PR test.
+`eng/Test-Smoke.ps1` builds both maintained root consumers with analyzers and warnings as errors. Normal build/pack content generation still checks all recipe metadata, canonical snippets and saved evidence freshness. It installs the actual package from a fresh local feed/cache outside the checkout, checks help/version, initializes MCP, discovers all three tools, lists recipes, retrieves one known ID with complete Markdown/applicability, checks canonical snippets, then verifies clean shutdown. Exactly one passing scenario is required; failed, skipped or empty test selections fail the job. Run recipe-specific scenarios locally when changing the recipe or its implementation.
 
 PRs that only change the unserved paths listed in `eng/Get-PrValidationScope.ps1` run publication guards and the dependency inventory on the same job, without SDK setup, packing or installation. The PR results check reports those guards directly. The packed README, served recipes, samples, and every other path use installed smoke.
 
-The dependency inventory runs on every PR. The real Renovate rule checks run for workflow, engineering, dependency policy/configuration, project/solution and shared build/package/SDK/tool changes. The classifier verifies the event's merge and parents against the checkout and compares both sides of a rename as separate paths. Uncertain classification runs installed smoke and the Renovate checks. Both manual validation entry points and release validation run the full suite.
+The dependency inventory runs on every PR. The real Renovate rule checks run for workflow, engineering, dependency policy/configuration, project/solution and shared build/package/SDK/tool changes. The classifier verifies the event's merge and parents against the checkout and compares both sides of a rename as separate paths. Uncertain classification runs installed smoke and the Renovate checks. Standalone manual validation also runs the policy check. Release validation uses the policy checks already exercised in PR validation.
 
 The policy check also parses the publishing and validation YAML to check reusable-workflow permission contracts. The release-draft caller must grant `actions: read` through `publish.yml` to verification, even when publication is gated off: GitHub validates the composed workflow before evaluating job conditions. OIDC remains scoped to the publishing job and its reusable caller. See [PIN-1023 verification](https://github.com/PinguApps/Playbook/blob/e60419660a082da40dfc1bd8f0667401677c53f3/docs/verification/PIN-1023.md) for the reproduced failure and safe hosted validation.
 
@@ -73,15 +73,13 @@ Set-Location -LiteralPath 'V:\_worktrees\Playbook\t3-4d84c6cb'
 & ./eng/Test-Smoke.ps1
 ```
 
-Expect the final `PASS: built, packed and installed the actual tool` message and one passed scenario in `artifacts/TestResults/smoke.trx`. PR smoke uploads that result and server runtime evidence. Full validation uploads all eight packages and their SHA-256 manifest for the native smoke and publication jobs.
+Expect the final `PASS: built, packed and installed the actual tool` message and one passed scenario in `artifacts/TestResults/smoke.trx`. PR smoke uploads that result and server runtime evidence. Manual and release validation upload all eight packages and their SHA-256 manifest for inspection or publication.
 
 ## Packed-host validation
 
-Full-validation artifact consumers check `package.sha256` before installation. Every installed scenario, including PR smoke, uses a fresh local feed, NuGet cache, tool store and unrelated working directory, then compares the installed assembly with the assembly in the supplied package. The smoke scenario initializes real stdio MCP, discovers all three tools, retrieves discovery and complete Markdown/applicability, verifies embedded snippets, and closes cleanly. No workloads, native samples, UI, devices, emulators or client-by-OS checks run in these lanes.
+Every automated package smoke uses a fresh local feed, NuGet cache, tool store and unrelated working directory. It compares the installed assembly with the assembly in the supplied package, exercises real stdio MCP and verifies clean shutdown. On release, pack also checks the saved release evidence before the smoke runs. The publishing job checks the hash manifest and embedded identities of the same eight packages.
 
-`eng/Test-Package.ps1` rejects mixed-major runtime inventories. The installed server writes a host trace, and its actual CoreCLR path must match the lane's expected major. The test runner's `dotnet exec --roll-forward Major` applies only to the runner; the installed command uses the package's own `Major` policy without a `DOTNET_ROLL_FORWARD` override. The Alpine lane verifies that the portable payload uses the shared .NET 11 runtime. The six bundled smoke checks use an isolated .NET 10 SDK for installation and assert that CoreCLR loads from the expected tool payload with the `DOTNET_ROOT*` overrides cleared. [Host tracing documentation](https://learn.microsoft.com/dotnet/core/tools/dotnet-environment-variables#dotnet_host_trace).
-
-Linux TRX files, server traces and package/runtime identity records are retained in `test-results`; the remaining five targets record the selected package and CoreCLR path in `smoke-<rid>`. `playbook-package` carries the eight packages and their manifest. The final job reports test results, elapsed time and total runner time. Its own reporting-job duration is explicitly excluded from that in-run subtotal; include it when auditing the completed workflow through the [jobs API](https://docs.github.com/rest/actions/workflow-jobs). Execution seconds do not establish billed cost: provider rates, discounts and rounding need separate billing evidence. See [PIN-673 verification](https://github.com/PinguApps/Playbook/blob/e60419660a082da40dfc1bd8f0667401677c53f3/docs/verification/PIN-673.md) for actual measurements and copyable commands.
+The automated smoke covers the Linux x64 payload. Sample rebuilds, network-disabled checks, the Alpine fallback and other native payload checks are available through local `eng/Verify.ps1`, `eng/Test-Offline.ps1` and `eng/Test-BundledTool.ps1` as appropriate. Use the existing [native testing policy](contributing.md#native-testing-policy). Automated test results and runtime evidence are retained in `test-results`. The published workflow timing includes the build, smoke and artifact upload.
 
 ## Owner-controlled publication setup
 
@@ -96,7 +94,7 @@ Repository settings: [Actions secrets and variables](https://github.com/PinguApp
 ## Validate package publication safely
 
 Manual `publish.yml` dispatch defaults `validate_only` to `true`. It resolves the
-selected tag, runs the full publication checks (including the native smoke lanes),
+selected tag, enforces the release evidence gate and runs the installed smoke,
 downloads `playbook-package` from this same run, and checks each of the eight
 filenames, SHA-256 hashes and embedded NuGet IDs and versions. NuGet login and push
   are skipped. The selected `preview.N` version uses only the named, input-bound
@@ -114,9 +112,6 @@ to allow more time for bundled payload uploads. A duplicate or failed push stops
 publication. If a run partially uploads a version, prepare a new version for
 the next release attempt so its pointer cannot expose a mixed set.
 
-A successful reusable validation call requires the Linux suite, Alpine fallback
-and all six bundled smoke checks.
-
 Run local negative checks without accounts or publication:
 
 ```powershell
@@ -132,8 +127,8 @@ push, hosted runner success or release readiness. The existing package checks
 remain responsible for installed tool behavior. Dispatch the **Publish NuGet
 Packages** workflow on the reviewed branch with a release-ready tag containing
 these publication checks and `validate_only: true` for safe hosted composition/artifact
-validation. Tags predating these scripts cannot use this validation path; their
-checkout fails closed rather than skipping the new checks.
+validation. The tag must contain the release-ready version of `eng/Test-Smoke.ps1`
+because verification runs the script from the tagged checkout.
 
 For the separate Human trusted-publisher action, retain repository owner
 `PinguApps`, repository `Playbook`, workflow filename `publish.yml` and **empty

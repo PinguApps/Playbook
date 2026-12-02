@@ -339,7 +339,7 @@ Commit native authoring evidence for routine validation to consume without insta
 
 ## Review the delivered artifact
 
-For packaging or content-pipeline changes, run the relevant content/evidence fixtures, Release build, pack rejection checks and installed stdio scenarios. Full release/manual validation remains `eng/Verify.ps1`; ordinary documentation edits do not require every sample or platform. For manual build/pack separation:
+For packaging or content-pipeline changes, run the relevant content/evidence fixtures, Release build, pack rejection checks and installed stdio scenarios. Run `eng/Verify.ps1` locally for comprehensive validation when the change warrants it. Automated release validation uses the installed smoke with the release evidence gate. For manual build/pack separation:
 
 ```powershell
 Set-Location -LiteralPath 'V:\_worktrees\Playbook\t3-a392df65'
