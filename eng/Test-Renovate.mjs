@@ -64,6 +64,7 @@ const pushIndex = publishSteps.findIndex(step => step.run?.includes('dotnet nuge
 assert(identityIndex >= 0 && identityIndex < loginIndex && loginIndex < pushIndex);
 assert.match(publishSteps[pushIndex].run, /Assert-PublishPackage\.ps1[^\n]+-PassThru/);
 assert.match(publishSteps[pushIndex].run, /foreach \(\$package in \$plan\) \{\s+dotnet nuget push \$package\.Path/);
+assert.match(publishSteps[pushIndex].run, /dotnet nuget push [^\n]+ --timeout 420\b/);
 assert(!publishSteps[pushIndex].run.includes('--skip-duplicate'));
 for (const index of [loginIndex, pushIndex]) {
   assert.equal(publishSteps[index].if, "github.event_name != 'workflow_dispatch' || !inputs.validate_only");

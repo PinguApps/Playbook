@@ -106,5 +106,5 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $plan = ./eng/Assert-PublishPackage.ps1 -Artifacts ./artifacts -PackageVersion $env:PACKAGE_VERSION -PassThru
           foreach ($package in $plan) {
-            dotnet nuget push $package.Path --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
+            dotnet nuget push $package.Path --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --timeout 420
           }
