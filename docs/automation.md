@@ -109,7 +109,8 @@ Preview tags use `1.0.0-preview.N` and are accepted only by manual dispatch.
 Published stable releases must have a stable tag and must not be marked prerelease.
 Release Drafter continues to choose independent package SemVer from PR labels.
 Publishing uses the current run's verified package set. The pointer is pushed
-after all seven payload pushes succeed. A duplicate or failed push stops
+after all seven payload pushes succeed. Each push has a seven-minute timeout
+to allow more time for bundled payload uploads. A duplicate or failed push stops
 publication. If a run partially uploads a version, prepare a new version for
 the next release attempt so its pointer cannot expose a mixed set.
 
