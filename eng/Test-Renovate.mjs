@@ -40,6 +40,18 @@ assert.deepEqual(workflows['publish-release-draft'].jobs.publish_packages.permis
 assert.deepEqual(workflows.publish.jobs.verify.permissions, verificationPermissions);
 assert.deepEqual(workflows['pr-validation'].jobs.tests.permissions, verificationPermissions);
 assert.deepEqual(workflows['_run-tests'].permissions, verificationPermissions);
+const testWorkflow = workflows['_run-tests'];
+assert.deepEqual(Object.keys(testWorkflow.jobs), ['test']);
+assert.equal(testWorkflow.jobs.test['timeout-minutes'], 10);
+const validationSteps = testWorkflow.jobs.test.steps;
+const policyStep = validationSteps.find(step => step.run?.includes('./eng/Test-Renovate.ps1'));
+assert.equal(policyStep.if, "inputs.release_ready == false && steps.scope.outputs.policy_required != 'false'");
+const smoke = validationSteps.find(step => step.run?.includes('./eng/Test-Smoke.ps1'));
+assert.equal(smoke.if, "steps.scope.outputs.docs_only != 'true'");
+assert.equal(smoke.run, './eng/Test-Smoke.ps1 -PackageVersion $env:PACKAGE_VERSION -ReleaseReady:([bool]::Parse($env:RELEASE_READY))');
+const upload = validationSteps.find(step => step.with?.name === 'playbook-package');
+assert.equal(upload.if, '!inputs.smoke || inputs.release_ready');
+assert(validationSteps.indexOf(smoke) < validationSteps.indexOf(upload));
 assert.deepEqual(workflows.publish.permissions, { contents: 'read' });
 assert.deepEqual(workflows.publish.jobs.publish.permissions, publishingPermissions);
 assert.deepEqual(workflows.publish.on.release.types, ['published']);

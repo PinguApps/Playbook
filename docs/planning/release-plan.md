@@ -2,6 +2,10 @@
 
 Status: policy accepted in Round 7, including Pingu's rejection of the additional releasable-change guard. This records the release design; implementation and launch actions still await confirmation of the completed shared plan.
 
+The validation matrix below records the Round 7 design. The current release
+workflow runs one installed Linux smoke within a ten-minute validation budget.
+See [repository automation](../automation.md) for current coverage and local checks.
+
 ## Package version and channels
 
 Use independent package SemVer: first stable `1.0.0`, with `1.0.0-preview.N` if publishing before GA. Package version is separate from the .NET release documented. Use patch for corrections, minor for compatible recipe/capability additions, and major for incompatible public tool/contract or stable recipe-ID changes. Keep the reference Release Drafter label/version mechanism.

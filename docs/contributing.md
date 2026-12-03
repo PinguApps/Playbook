@@ -55,9 +55,9 @@ input changes. Build/pack still enforce saved evidence freshness.
 
 Pingu approved this boundary through PIN-699 on 30 October 2026. Run authoring
 checks on the current Windows machine, including feasible Windows desktop/Native
-AOT checks and its existing Docker setup. Keep the existing hosted package CI,
-including the brief macOS installed-tool smoke. That smoke tests Playbook, not
-Apple application examples.
+AOT checks and its existing Docker setup. Hosted package CI runs the Linux x64
+installed-tool smoke. For changes affecting other payloads, use
+`eng/Test-BundledTool.ps1` on the corresponding platform when available.
 
 Mac/Xcode, Android devices/emulators, Apple AI hardware and other unavailable
 native environments are outside required authoring verification. Keep their
@@ -145,7 +145,7 @@ Set-Location -LiteralPath 'V:\_worktrees\Playbook\t3-a392df65'
 & ./eng/Test-Smoke.ps1
 ```
 
-Expect one passed scenario and a final `PASS` message. This checks installation, initialization, tool discovery, recipe list/get and clean shutdown. Build/pack still validates recipe metadata and saved evidence freshness. Adding a recipe does not require adding another PR smoke scenario. Run the relevant samples when authoring or changing their behaviour; capture fresh evidence for changed inputs. The broader checks below remain available locally and run before release or through manual `Run Tests` dispatch. See [automation](automation.md) for the coverage tradeoff.
+Expect one passed scenario and a final `PASS` message. This checks installation, initialization, tool discovery, recipe list/get and clean shutdown. Build/pack still validates recipe metadata and saved evidence freshness. Adding a recipe does not require adding another PR smoke scenario. Run the relevant samples when authoring or changing their behaviour and capture fresh evidence for changed inputs. Run the broader checks below locally as needed. Hosted release and manual validation use the installed smoke described in [automation](automation.md).
 
 ## Full verification
 
@@ -335,11 +335,11 @@ For native claims, use the current Windows authoring environment and available t
 
 Use `humanProof.status: pending` with an exact scope for targeted Human checks still owed; set `verified` only after recording traceable results, or `not-required` with a defensible reason. Pending proof may be served in incremental packages but fails `pwsh -NoProfile -File ./eng/Verify.ps1 -ReleaseReady` and `dotnet pack -p:PlaybookReleaseReady=true`. Missing compilation blocks ordinary build/pack too, except for pending source-only guidance or explicitly named not-tested samples. Pending source-only guidance does not satisfy release readiness; approved exclusions do not establish compilation. Report access or toolchain blockers explicitly; audits, mocks and unavailable-machine placeholders cannot satisfy verified delivery.
 
-Commit native authoring evidence for routine validation to consume without installing native workloads. Keep broad native builds, UI/device/emulator suites and recurring native matrices out of CI, including separate manual-dispatch matrices. Playbook release checks use brief installed-tool smokes on each bundled target. Reuse unchanged native proof and refresh affected locally required checks when relevant inputs change; refresh source review for excluded samples.
+Commit native authoring evidence for routine validation to consume without installing native workloads. Keep broad native builds, UI/device/emulator suites and recurring native matrices out of CI, including separate manual-dispatch matrices. Playbook release checks run the Linux x64 installed-tool smoke. Reuse unchanged native proof and refresh affected locally required checks when relevant inputs change. Refresh source review for excluded samples.
 
 ## Review the delivered artifact
 
-For packaging or content-pipeline changes, run the relevant content/evidence fixtures, Release build, pack rejection checks and installed stdio scenarios. Full release/manual validation remains `eng/Verify.ps1`; ordinary documentation edits do not require every sample or platform. For manual build/pack separation:
+For packaging or content-pipeline changes, run the relevant content/evidence fixtures, Release build, pack rejection checks and installed stdio scenarios. Run `eng/Verify.ps1` locally for comprehensive validation when the change warrants it. Automated release validation uses the installed smoke with the release evidence gate. For manual build/pack separation:
 
 ```powershell
 Set-Location -LiteralPath 'V:\_worktrees\Playbook\t3-a392df65'

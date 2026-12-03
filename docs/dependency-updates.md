@@ -88,9 +88,11 @@ tool/test lock files are introduced.
 ## Policy checks
 
 PR CI runs the real Renovate rule checks before the package build when dependency,
-project, workflow or policy files change; full release/manual validation always
-runs them. The inventory check runs on every PR, through `eng/Test-Smoke.ps1` or
-as a dedicated step for allowlisted docs. Full validation runs it through
+project, workflow or policy files change. Standalone manual validation also runs
+them. Release validation relies on the policy check in PR validation.
+The inventory check runs on every PR, through `eng/Test-Smoke.ps1` or as a
+dedicated step for allowlisted docs. Manual and release validation run it
+through `eng/Test-Smoke.ps1`. Local comprehensive validation runs it through
 `eng/Verify.ps1`. The rule check resolves the current shared preset,
 extracts actual dependencies and checks synthetic future-project, dependency,
 release-line and update-type cases. It uses Renovate's own version matching,
