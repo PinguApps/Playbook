@@ -123,6 +123,38 @@ does not prove a multi-target result.
    supported package-path selector here; requalify any future SDK's metadata
    consumer before relying on placeholders or asset controls as enforcement.
 
+## Troubleshooting CS9057
+
+[CS9057](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/source-generator-errors#analyzer-and-source-generator-compatibility)
+means the selected analyzer or source generator references a newer Roslyn API
+than the running compiler provides. Neither restore nor an `/analyzer:` argument
+proves the DLL loaded.
+
+1. Read the DLL path, referenced compiler version and running compiler version
+   in the diagnostic.
+2. Run `dotnet --version` from the project directory in the failing environment
+   to identify the selected SDK. Check the build log or MSBuild binary log for
+   the actual MSBuild host, compiler path and selected analyzer DLL. CI and the
+   IDE can use different hosts, and an explicit compiler override can replace
+   the SDK compiler.
+3. Check the analyzer project's resolved `Microsoft.CodeAnalysis` assembly
+   references in its own build log. The consumer's package list and application
+   target framework don't identify the running compiler.
+
+Keep a compatible analyzer version or rebuild it against APIs available in the
+oldest compiler you support. Alternatively, move local, IDE and CI builds
+together to a supported toolchain with the required compiler. Updating an
+analyzer package alone doesn't upgrade the host. Rebuild and confirm a known
+diagnostic (here, `GANNET001` on `UnsafeHarbour`) or expected generated output.
+
+After [Roslyn 5.13 shipped on 14 December 2026](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Compilers/5.13.0),
+the [Railway](https://github.com/PinguApps/Aspire.Hosting.Railway/actions/runs/49790469165)
+and [PostgreSQL Railway](https://github.com/PinguApps/Aspire.Hosting.PostgreSQL.Railway/actions/runs/49790283135)
+CI runs on 16 December selected `PinguApps.CodeAnalysis.dll` referencing
+`5.13.0.0` under compiler `5.12.0.0`. Both builds failed before tests ran.
+These runs establish no application regression, result for later commits or
+compatibility ceiling for .NET 11 SDKs.
+
 ## Evidence and limits
 
 The .NET 11 SDK baseline is now 11.0.100 GA with preview selection disabled. The .NET 10 comparisons retain their declared SDKs. Use the current sample pins, dependency locks and GA verification records for current coverage. Existing native exclusions and pending Human gates still apply.
