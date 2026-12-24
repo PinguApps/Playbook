@@ -1,13 +1,13 @@
 <Project>
   <!-- snippet:archive -->
-  <Target Name="ArchiveDispatch" DependsOnTargets="Build">
+  <Target Name="ArchiveDispatch" DependsOnTargets="Build;PackAndRecoverDispatch" />
+  <Target Name="PackAndRecoverDispatch">
     <PropertyGroup>
       <DispatchArchive>$(MSBuildProjectDirectory)/obj/dispatch.tar</DispatchArchive>
       <DispatchExtract>$(MSBuildProjectDirectory)/obj/unpacked</DispatchExtract>
     </PropertyGroup>
-    <Error Condition="'$(BuildDotnet)' == ''" Text="Supply an absolute BuildDotnet executable path." />
-    <Exec Command="&quot;$(BuildDotnet)&quot; &quot;$(TargetPath)&quot; archive &quot;$(TargetDir).&quot; &quot;$(DispatchArchive)&quot;" />
-    <Exec Command="&quot;$(BuildDotnet)&quot; &quot;$(TargetPath)&quot; extract &quot;$(DispatchArchive)&quot; &quot;$(DispatchExtract)&quot;" />
+    <TarDirectory SourceDirectory="$(TargetDir)" DestinationFile="$(DispatchArchive)" Overwrite="true" />
+    <Untar SourceFiles="$(DispatchArchive)" DestinationFolder="$(DispatchExtract)" SkipUnchangedFiles="false" />
     <Error Condition="!Exists('$(DispatchExtract)/payload/departures.txt')" Text="Dispatch sheet missing from extracted artifact." />
   </Target>
   <!-- endsnippet:archive -->
