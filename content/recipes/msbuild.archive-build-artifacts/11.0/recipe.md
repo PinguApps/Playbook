@@ -28,11 +28,11 @@ Only `payload/departures.txt` is copied from the fixtures. The archive includes 
 
 1. Pin SDK 11.0.101 with roll-forward disabled in global.json. Check `dotnet --version` from the sample directory.
 2. Import BuildRecipes.targets as shown above. Run `dotnet build -c Release -t:ArchiveDispatch` from `samples/net11.0/BuildArtifacts`. This builds first, replaces `obj/dispatch.tar` and extracts it into `obj/unpacked`.
-3. Compare the entries and extracted bytes with the build output. Overwrite replaces the archive. Disabling SkipUnchangedFiles forces extraction even for matching timestamps and sizes. Unrelated destination files remain. Use a separate clean destination if you need an exact directory mirror.
+3. Compare the entries and extracted bytes with the build output. Overwrite replaces the archive. Set `SkipUnchangedFiles="false"` to request extraction on every run. Unrelated destination files remain. Use a separate clean destination if you need an exact directory mirror.
 
 ### Fallback for SDK 11.0.100
 
-Keep the TarFile helper and Exec target shown in the older approach. Both sample projects include the helper. For the affected SDK use the older target in place of the inbox target and pass `-p:BuildDotnet=<absolute-dotnet-path>` to the build. The helper runs in a separate process and needs a compatible runtime.
+Keep the TarFile helper and Exec target shown in the older approach. Both sample projects include the helper. For the affected SDK use the older target in place of the inbox target and pass `-p:BuildDotnet=<absolute-dotnet-path>` to the build. The helper runs in a separate process and needs a compatible runtime. It does not implement the inbox options for `SkipUnchangedFiles`, question mode or read-only overwrite policy.
 
 SDK 11.0.100 supplies inbox `TarDirectory` and `Untar`, but the actual Windows GA invocation failed with MSB4018/MSB0001: `Cannot call Reacquire() on thread ... when Yield() was called on thread ...`. This is a GA observation, not an RC-only limitation. Ordinary compilation succeeded first; one build node and disabled node reuse did not repair execution.
 

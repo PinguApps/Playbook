@@ -54,7 +54,7 @@
             "name": ".NET SDK",
             "version": "11.0.101",
             "match": "exact",
-            "reason": "Actual canonical SDK pin 11.0.101; MSBuild 18.12.4-1.26569.104."
+            "reason": "The inbox route was verified with SDK 11.0.101 and MSBuild 18.12.4-1.26569.104. SDK 11.0.100 is fallback-only."
           },
           "language": {
             "name": "C#",
