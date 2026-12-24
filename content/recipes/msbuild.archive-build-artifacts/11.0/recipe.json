@@ -1,8 +1,8 @@
 {
   "id": "msbuild.archive-build-artifacts",
   "edition": "11.0",
-  "title": "Create and recover build archives on the GA SDK",
-  "goal": "Package and recover trusted build output with a supported tar helper when SDK 11 GA inbox archive task execution fails.",
+  "title": "Create and extract build archives with MSBuild",
+  "goal": "Package and recover trusted build output with TarDirectory and Untar on SDK 11.0.101, or use the TarFile fallback on 11.0.100.",
   "areas": [
     "msbuild",
     "sdk"
@@ -32,7 +32,7 @@
         "conditional": false,
         "usage": "primary",
         "selectionNotes": [
-          "Windows SDK10/SDK11 canonical helper and glob controls are exercised. SDK11 GA inbox TarDirectory fails; use the supported helper fallback.",
+          "Windows x64 with .NET-hosted MSBuild on SDK 11.0.101 runs both tasks. Use the TarFile helper on 11.0.100.",
           "Target 11 only; no older-target/newer-SDK or Framework MSBuild execution claim."
         ],
         "sharedAreas": [
@@ -52,15 +52,15 @@
           },
           "sdk": {
             "name": ".NET SDK",
-            "version": "11.0",
-            "match": "release-family",
-            "reason": "Actual canonical SDK pin 11.0.100; MSBuild 18.12.2-1.26529.118."
+            "version": "11.0.101",
+            "match": "exact",
+            "reason": "Actual canonical SDK pin 11.0.101; MSBuild 18.12.4-1.26569.104."
           },
           "language": {
             "name": "C#",
             "version": "15.0",
             "match": "exact",
-            "reason": "Intended language mode of the original managed consumer; the XML glob configuration itself is language-neutral."
+            "reason": "Intended language mode of the original managed consumer; the XML archive configuration itself is language-neutral."
           },
           "frameworks": [],
           "packages": [],
@@ -82,7 +82,7 @@
           ],
           "optIns": [],
           "stabilityLimitations": [
-            "GA inbox archive task failure remains explicit; helper execution is separate from inbox-task execution."
+            "SDK 11.0.100 TarDirectory failed with MSB4018/MSB0001. Only 11.0.101 was qualified for both inbox tasks."
           ]
         },
         "sourceUrls": [
@@ -125,7 +125,7 @@
       "sample": "samples/net11.0/BuildArtifacts/BuildArtifacts.csproj",
       "record": "samples/net11.0/BuildArtifacts/source-review.evidence.json",
       "target": "net11.0",
-      "sdk": "11.0.100",
+      "sdk": "11.0.101",
       "language": "15.0",
       "scope": "Official-source review and original sample authoring only. SDK/target/language values describe intended inputs, not observed compilation. No compilation, cross-compilation, mock, execution, artifact or installed MCP proof."
     },
@@ -143,9 +143,9 @@
       "sample": "samples/net11.0/BuildArtifacts/BuildArtifacts.csproj",
       "record": "samples/net11.0/BuildArtifacts/verification-evidence.json",
       "target": "net11.0",
-      "sdk": "11.0.100",
+      "sdk": "11.0.101",
       "language": "15.0",
-      "scope": "Canonical Windows compilation and actual helper/archive and glob controls through eng/Test-BuildArtifacts.ps1."
+      "scope": "Canonical Windows compilation and actual TarDirectory, Untar and glob controls through eng/Test-BuildArtifacts.ps1."
     }
   ],
   "snippets": {
@@ -177,6 +177,6 @@
   },
   "humanProof": {
     "status": "not-required",
-    "scope": "Automated Windows canonical helper and glob checks cover the bounded claims. Inbox archive task failure remains explicit; no imported graph, Framework MSBuild, native platform, hostile archive or reproducibility claim."
+    "scope": "Windows native task checks on SDK 11.0.101 and helper comparison on 10.0.403; no imported graph, Framework MSBuild, native platform, hostile archive or reproducibility claim."
   }
 }

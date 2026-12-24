@@ -56,7 +56,7 @@
             "name": ".NET SDK",
             "version": "11.0",
             "match": "release-family",
-            "reason": "Actual canonical SDK pin 11.0.100; MSBuild 18.12.2-1.26529.118."
+            "reason": "Actual canonical SDK pin 11.0.101; MSBuild 18.12.4-1.26569.104."
           },
           "language": {
             "name": "C#",
@@ -122,7 +122,7 @@
       "sample": "samples/net11.0/BuildArtifacts/BuildArtifacts.csproj",
       "record": "samples/net11.0/BuildArtifacts/source-review.evidence.json",
       "target": "net11.0",
-      "sdk": "11.0.100",
+      "sdk": "11.0.101",
       "language": "15.0",
       "scope": "Official-source review and original sample authoring only. SDK/target/language values describe intended inputs, not observed compilation. No compilation, cross-compilation, mock, execution, artifact or installed MCP proof."
     },
@@ -140,9 +140,9 @@
       "sample": "samples/net11.0/BuildArtifacts/BuildArtifacts.csproj",
       "record": "samples/net11.0/BuildArtifacts/verification-evidence.json",
       "target": "net11.0",
-      "sdk": "11.0.100",
+      "sdk": "11.0.101",
       "language": "15.0",
-      "scope": "Canonical Windows compilation and actual helper/archive and glob controls through eng/Test-BuildArtifacts.ps1."
+      "scope": "Canonical Windows compilation and actual TarDirectory, Untar and glob controls through eng/Test-BuildArtifacts.ps1."
     }
   ],
   "snippets": {

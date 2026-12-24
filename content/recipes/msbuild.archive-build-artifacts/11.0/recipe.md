@@ -1,4 +1,4 @@
-# Create and recover build archives on the GA SDK
+# Create and extract build archives with MSBuild
 
 ## Goal
 
@@ -16,34 +16,32 @@ Package the Tidal freight dispatch application's build output into an uncompress
 
 ## Newer approach
 
-SDK 11.0.100 supplies inbox `TarDirectory` and `Untar`, but the actual Windows GA invocation failed with MSB4018/MSB0001: `Cannot call Reacquire() on thread ... when Yield() was called on thread ...`. This is a GA observation, not an RC-only limitation. Ordinary compilation succeeded first; one build node and disabled node reuse did not repair execution.
-
-The [immutable GA implementation](https://github.com/dotnet/dotnet/blob/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/msbuild/src/Tasks/TarDirectory.cs) calls `BuildEngine3.Yield()` before asynchronous writes using `ConfigureAwait(false)` and calls `Reacquire()` in its finally block. That path permits continuation on another thread, consistent with the observed engine thread check. This source diagnosis does not establish a supported task invocation that avoids the failure.
-
-Retain the supported helper on the current SDK. This canonical target is a fallback through an extra process, **not successful inbox-task execution**:
+With **SDK 11.0.101** on Windows x64, use the inbox `TarDirectory` and `Untar` tasks in .NET-hosted MSBuild. The [servicing change](https://github.com/dotnet/msbuild/pull/15338) keeps Yield and Reacquire on the same thread around the blocking wait. Both tasks ran in the [released SDK](https://github.com/dotnet/dotnet/releases/tag/v11.0.101).
 
 {{snippet:newer-project}}
 
 {{snippet:newer}}
 
-Both projects copy only `payload/departures.txt` into output. The target archives all build output, including runtime files. Private/draft glob fixtures are not copied. The helper uses uncompressed tar; a filename suffix alone does not add compression.
+Only `payload/departures.txt` is copied from the fixtures. The archive includes the entire build output, including the executable, DLL, symbols and runtime files. Glob diagnostics do not select the inputs. The tar is uncompressed.
 
 ## Migration
 
-1. Select the intended SDK using the project's exact global.json. Keep the app's intended framework and shared configuration.
-2. Import the target into the project. Supply an absolute SDK executable as `BuildDotnet`; the helper runtime is separate from the MSBuild task host.
-3. From either canonical sample directory, invoke the selected absolute executable with `build -c Release -t:ArchiveDispatch -p:BuildDotnet=<absolute-dotnet-path>`. Expect `obj/dispatch.tar` and `obj/unpacked/payload/departures.txt`.
-4. Inspect tar entries and compare extracted payload bytes. `eng/Test-BuildArtifacts.ps1` checks both declared SDKs, existing archive replacement, repeated extraction, deliberately changed payload and retention of an unrelated destination file.
-5. Keep the fallback until a supported inbox-task route is independently verified against the exact selected artifacts. Do not remove the helper on the strength of compilation alone.
+1. Pin SDK 11.0.101 with roll-forward disabled in global.json. Check `dotnet --version` from the sample directory.
+2. Import BuildRecipes.targets as shown above. Run `dotnet build -c Release -t:ArchiveDispatch` from `samples/net11.0/BuildArtifacts`. This builds first, replaces `obj/dispatch.tar` and extracts it into `obj/unpacked`.
+3. Compare the entries and extracted bytes with the build output. Overwrite replaces the archive. Disabling SkipUnchangedFiles forces extraction even for matching timestamps and sizes. Unrelated destination files remain. Use a separate clean destination if you need an exact directory mirror.
+
+### Fallback for SDK 11.0.100
+
+Keep the TarFile helper and Exec target shown in the older approach. Both sample projects include the helper. For the affected SDK use the older target in place of the inbox target and pass `-p:BuildDotnet=<absolute-dotnet-path>` to the build. The helper runs in a separate process and needs a compatible runtime.
+
+SDK 11.0.100 supplies inbox `TarDirectory` and `Untar`, but the actual Windows GA invocation failed with MSB4018/MSB0001: `Cannot call Reacquire() on thread ... when Yield() was called on thread ...`. This is a GA observation, not an RC-only limitation. Ordinary compilation succeeded first; one build node and disabled node reuse did not repair execution.
+
+The [immutable GA implementation](https://github.com/dotnet/dotnet/blob/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/msbuild/src/Tasks/TarDirectory.cs) calls `BuildEngine3.Yield()` before asynchronous writes using `ConfigureAwait(false)` and calls `Reacquire()` in its finally block. That path permits continuation on another thread, consistent with the observed engine thread check. This source diagnosis does not establish a supported task invocation that avoids the failure.
 
 ## Constraints
 
-The inbox archive tasks require .NET-hosted MSBuild; this does not establish Framework MSBuild execution. The helper uses supported managed APIs and requires its compatible runtime. Only the target-10/SDK10 and target-11/SDK11 consumers are exercised here.
-
-Creation deletes the previous destination archive. Extraction overwrites matching paths and leaves unrelated files in place: it does not mirror an exact directory. Use a separately managed clean destination when that matters. The helper does not implement inbox `SkipUnchangedFiles`, question mode or read-only overwrite policy.
-
-Use trusted build artifacts. No hostile-path/link/archive-bomb safety, byte reproducibility or metadata normalization is claimed. Glob inspection does not itself select archive inputs.
+Use trusted build artifacts. These checks do not establish hostile-path, link or archive-bomb safety, reproducible bytes, metadata normalization, read-only replacement or question mode. The inbox tasks require .NET-hosted MSBuild. Framework MSBuild and cross-target SDK combinations were not exercised.
 
 ## Evidence and limitations
 
-Windows execution uses SDK 10.0.403 and SDK 11.0.100 with their actual task-host/runtime identities in the canonical receipts. Both supported helper routes pass entries and payload-byte controls, existing archive replacement, repeated and changed-file extraction, and retained destination file checks. The GA inbox failure remains explicit; no successful `TarDirectory` or `Untar` execution is claimed. Historical RC source references remain historical context. Installed stdio retrieval establishes offline guidance delivery, not additional platform execution. PIN-967 owns the wider final-candidate qualification.
+On Windows x64, SDK 11.0.101 with .NET 11.0.1 and MSBuild 18.12.4 ran both inbox tasks normally and with `--disable-build-servers -m:1 -nr:false`. The sample check compares seven entries and all six files byte for byte, repeats extraction over stale output, replaces the archive with a changed payload and checks an unrelated file survives. SDK 10.0.403 exercises the older helper. No other servicing build is qualified here. The RC source is historical. Installed stdio checks cover guidance delivery only. PIN-967 owns wider final-candidate qualification.
