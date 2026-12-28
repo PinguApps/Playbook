@@ -142,3 +142,5 @@ turn enabled weekly calls into validation runs. Check [NuGet's setup instruction
 when creating the policy. No account or publisher configuration is performed by
 these checks. Weekly activation and first public/stable release gates remain
 owner-controlled.
+
+<!-- Temporary Auto Labeller verification only. -->
