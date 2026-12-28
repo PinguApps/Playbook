@@ -1,22 +1,37 @@
 name: Auto Labeller
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited]
 
 permissions:
-  contents: read
   pull-requests: write
 
 jobs:
   labelling:
     name: Labelling
-    # Every match of label-pattern contains this literal prefix, including unchecked boxes.
-    if: contains(github.event.pull_request.body, '- [')
+    # Include unchecked boxes for removals. Ignore unrelated tasks such as Renovate rebases.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.type == 'User' &&
+      !endsWith(github.actor, '[bot]') &&
+      (github.event.action == 'opened' || github.event.changes.body) &&
+      contains(github.event.pull_request.body, '- [') &&
+      (
+        contains(github.event.pull_request.body, '] `feature`') || contains(github.event.pull_request.body, ']`feature`') ||
+        contains(github.event.pull_request.body, '] `bug`') || contains(github.event.pull_request.body, ']`bug`') ||
+        contains(github.event.pull_request.body, '] `docs`') || contains(github.event.pull_request.body, ']`docs`') ||
+        contains(github.event.pull_request.body, '] `security`') || contains(github.event.pull_request.body, ']`security`') ||
+        contains(github.event.pull_request.body, '] `dependencies`') || contains(github.event.pull_request.body, ']`dependencies`') ||
+        contains(github.event.pull_request.body, '] `meta`') || contains(github.event.pull_request.body, ']`meta`') ||
+        contains(github.event.pull_request.body, '] `patch`') || contains(github.event.pull_request.body, ']`patch`') ||
+        contains(github.event.pull_request.body, '] `minor`') || contains(github.event.pull_request.body, ']`minor`') ||
+        contains(github.event.pull_request.body, '] `major`') || contains(github.event.pull_request.body, ']`major`')
+      )
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       # This workflow never checks out or executes pull-request code.
       - uses: harupy/auto-labeling@937d558e37285af6ca5c5813a826cf6f0d66bf0f # master
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          label-pattern: '- \[(.*?)\] ?`(.+?)`'
+          label-pattern: '- \[([ xX]*)\] ?`(feature|bug|docs|security|dependencies|meta|patch|minor|major)`'
